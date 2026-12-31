@@ -22,6 +22,8 @@ use SeviaFlow\Core\Resources\Resource as SeviaResource;
  */
 final class ConfigurationRegistry
 {
+    private const REDACTED_SECRET = '[REDACTED]';
+
     /** @var array<string, array<string, array<string, SettingDefinition>>> */
     private array $definitions = ['application' => [], 'resource' => []];
 
@@ -126,7 +128,7 @@ final class ConfigurationRegistry
         $values = $this->runtime($module, $resource);
         $result = [];
         foreach ($schema as $key => $metadata) {
-            $result[$key] = $metadata['secret'] ? '[REDACTED]' : $values[$key];
+            $result[$key] = $metadata['secret'] ? self::REDACTED_SECRET : $values[$key];
         }
 
         return $result;
@@ -201,6 +203,9 @@ final class ConfigurationRegistry
         }
         foreach ($values as $key => $value) {
             $definition = $definitions[$key];
+            if (! $defaults && $definition->secret && $value === self::REDACTED_SECRET) {
+                throw ValidationException::withMessages([$key => 'Omit an unchanged secret from the patch.']);
+            }
             if (! $definition->accepts($value)) {
                 throw ValidationException::withMessages([$key => 'Invalid setting type.']);
             }

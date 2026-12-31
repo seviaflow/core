@@ -66,7 +66,9 @@ config keys, validation closures or secret defaults appear in this schema.
 
 `values($module, $actor, $resourceClassOrNull)` returns readable effective values,
 with every secret replaced by `[REDACTED]`. Do not send that marker back as a secret
-change; an unchanged secret must be omitted from the patch.
+change; an unchanged secret must be omitted from the patch. An authorized patch
+containing this marker as a secret is rejected, so a client cannot accidentally
+replace a stored credential with the redacted display value.
 
 The host defines Laravel Gate abilities. Application checks pass the module name
 as an argument; resource checks pass resource class and module name. Read and write

@@ -54,6 +54,23 @@ final class ConfigurationRegistryTest extends TestCase
         $this->registry()->validateChanges('sample', ['key' => 'new'], $user);
     }
 
+    public function test_redacted_secret_cannot_be_submitted_as_a_replacement(): void
+    {
+        $this->registry()->registerApplication('sample', [
+            new SettingDefinition('key', SettingType::String, 'private-default', secret: true, readAbility: 'read', writeAbility: 'write'),
+            new SettingDefinition('label', SettingType::String, 'label', writeAbility: 'write'),
+        ]);
+        Gate::define('read', fn ($user): bool => true);
+        Gate::define('write', fn ($user): bool => true);
+        $user = new User;
+
+        $this->assertSame(['key' => 'replacement'], $this->registry()->validateChanges('sample', ['key' => 'replacement'], $user));
+        $this->assertSame(['label' => '[REDACTED]'], $this->registry()->validateChanges('sample', ['label' => '[REDACTED]'], $user));
+        $this->assertSame([], $this->registry()->validateChanges('sample', [], $user));
+        $this->expectException(ValidationException::class);
+        $this->registry()->validateChanges('sample', $this->registry()->values('sample', $user), $user);
+    }
+
     public function test_resource_extensions_are_collected_without_leaking_between_resources(): void
     {
         $first = new class extends Resource {};
